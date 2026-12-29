@@ -170,20 +170,44 @@ func (r *repositoryMock) UpdateTraining(
 	return nil
 }
 
-func (r repositoryMock) AddTraining(ctx context.Context, tr *training.Training) error {
-	panic("implement me")
+func (r *repositoryMock) AddTraining(ctx context.Context, tr *training.Training) error {
+	if r.Trainings == nil {
+		r.Trainings = map[string]training.Training{}
+	}
+	r.Trainings[tr.UUID()] = *tr
+
+	return nil
+}
+
+type trainingMove struct {
+	newTime      time.Time
+	originalTime time.Time
 }
 
 type trainerServiceMock struct {
+	err error
+
+	trainingsScheduled []time.Time
+	trainingsMoved     []trainingMove
 	trainingsCancelled []time.Time
 }
 
 func (t *trainerServiceMock) MoveTraining(ctx context.Context, newTime time.Time, originalTrainingTime time.Time) error {
-	panic("implement me")
+	if t.err != nil {
+		return t.err
+	}
+
+	t.trainingsMoved = append(t.trainingsMoved, trainingMove{newTime, originalTrainingTime})
+	return nil
 }
 
 func (t *trainerServiceMock) ScheduleTraining(ctx context.Context, trainingTime time.Time) error {
-	panic("implement me")
+	if t.err != nil {
+		return t.err
+	}
+
+	t.trainingsScheduled = append(t.trainingsScheduled, trainingTime)
+	return nil
 }
 
 func (t *trainerServiceMock) CancelTraining(ctx context.Context, trainingTime time.Time) error {
@@ -197,10 +221,16 @@ type balanceUpdate struct {
 }
 
 type userServiceMock struct {
+	err error
+
 	balanceUpdates []balanceUpdate
 }
 
 func (u *userServiceMock) UpdateTrainingBalance(ctx context.Context, userID string, amountChange int) error {
+	if u.err != nil {
+		return u.err
+	}
+
 	u.balanceUpdates = append(u.balanceUpdates, balanceUpdate{userID, amountChange})
 	return nil
 }
